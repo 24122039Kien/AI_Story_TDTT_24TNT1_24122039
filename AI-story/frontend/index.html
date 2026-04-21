@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chọn Thế Giới</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Merriweather:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="hero hero-worlds">
+      <div class="hero-copy narrow">
+        <div class="eyebrow">Hành Trình Huyền Thoại</div>
+        <h1>Chọn một thế giới để bắt đầu câu chuyện của bạn</h1>
+        <p>Mỗi nơi mang một bầu không khí riêng. Hãy chọn nơi khiến bạn muốn bước vào nhất.</p>
+      </div>
+      <div class="hero-actions">
+        <button class="btn btn-soft" id="continueBtn">Tiếp tục phiên đang chơi</button>
+        <button class="btn btn-soft" type="button" data-theme-toggle>🌙 Chế độ tối</button>
+        <button class="btn" id="reloadBtn">Tải lại</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="section-head compact">
+        <div>
+          <h2>Thế giới hiện có</h2>
+          <p id="worldStatus">Đang tải...</p>
+        </div>
+      </section>
+      <section id="worldGrid" class="world-grid world-grid-large"></section>
+    </main>
+  </div>
+  <script src="./shared.js"></script>
+  <script>
+    const grid = qs('#worldGrid');
+    const statusEl = qs('#worldStatus');
+    qs('#continueBtn').addEventListener('click', () => {
+      if (storage.sessionId) go('./game.html');
+      else alert('Hiện chưa có phiên nào được lưu trong trình duyệt này.');
+    });
+    qs('#reloadBtn').addEventListener('click', loadWorlds);
+
+    async function loadWorlds() {
+      statusEl.textContent = 'Đang tải danh sách thế giới...';
+      grid.innerHTML = '';
+      try {
+        const data = await safeFetch('/game/worlds');
+        const worlds = data.worlds || [];
+        statusEl.textContent = `${worlds.length} thế giới sẵn sàng`;
+        grid.innerHTML = worlds.map(w => `
+          <article class="world-card readable-card ${storage.selectedWorld?.world_id === w.world_id ? 'selected' : ''}">
+            <div class="world-cover world-${esc(w.world_id)}"></div>
+            <div class="world-body">
+              <div class="eyebrow small">${esc(w.genre || '')}</div>
+              <h3>${esc(w.name)}</h3>
+              <p class="world-tone">${esc(w.tone || '')}</p>
+              <button class="btn full" data-id="${esc(w.world_id)}">Bước vào thế giới này</button>
+            </div>
+          </article>
+        `).join('');
+
+        qsa('[data-id]').forEach(btn => btn.addEventListener('click', () => {
+        const world = worlds.find(w => w.world_id === btn.dataset.id);
+        if (!world) return;
+
+        storage.selectedWorld = world;
+
+        storage.selectedWorld = world;
+        sessionStorage.setItem('selectedWorld', JSON.stringify(world));
+        go('./create-character.html');
+      }));
+      } catch (err) {
+        statusEl.textContent = 'Không tải được thế giới.';
+        grid.innerHTML = `<div class="notice-card">${esc(err.message)}</div>`;
+      }
+    }
+    loadWorlds();
+  </script>
+</body>
+</html>
